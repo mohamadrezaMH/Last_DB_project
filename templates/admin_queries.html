@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}کوئری‌های مدیریتی{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-bar-chart"></i> کوئری‌های مدیریتی و تحلیلی</h2>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left"></i> بازگشت به داشبورد
+            </a>
+        </div>
+        
+        {% if error %}
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle"></i> {{ error }}
+        </div>
+        {% endif %}
+        
+        <!-- کوئری 1: تخصص کارگردان در ژانر -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-video"></i> 
+                    تخصص کارگردان‌ها در ژانرهای خاص
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if director_genre %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>کارگردان</th>
+                                <th>ژانر تخصصی</th>
+                                <th>تعداد فیلم</th>
+                                <th>درصد تخصص</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in director_genre %}
+                            <tr>
+                                <td>{{ item._id }}</td>
+                                <td><span class="badge bg-info">{{ item.top_genre }}</span></td>
+                                <td>{{ item.genre_count }} از {{ item.total_films }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar" 
+                                             role="progressbar" 
+                                             data-width="{{ item.percentage }}"
+                                             aria-valuenow="{{ item.percentage }}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            {{ item.percentage|round(1) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="">
+                    <i class="bi bi-info-circle"></i>
+                    کارگردانانی که بیش از ۷۰٪ فیلم‌های آنها در یک ژانر خاص است.
+                </p>
+                {% else %}
+                <p class="">هیچ داده‌ای برای نمایش وجود ندارد.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- کوئری 2: شبکه همکاری بازیگر -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-people"></i> 
+                    شبکه همکاری بازیگران با "Henry Robert"
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if actor_network %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>بازیگر</th>
+                                <th>تعداد همکاری</th>
+                                <th>میانگین امتیاز</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in actor_network %}
+                            <tr>
+                                <td>{{ item._id }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ item.collaboration_count }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if item.avg_rating >= 7 else 'warning' }}">
+                                        {{ item.avg_rating|round(1) }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="">
+                    <i class="bi bi-info-circle"></i>
+                    بازیگرانی که بیشترین همکاری را با Henry Robert داشته‌اند.
+                </p>
+                {% else %}
+                <p class="">هیچ داده‌ای برای نمایش وجود ندارد.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- کوئری 3: جدول زمانی محبوبیت ژانر -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-calendar-range"></i> 
+                    جدول زمانی محبوبیت ژانرها بر اساس دهه
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if genre_timeline %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>دهه</th>
+                                <th>ژانر محبوب</th>
+                                <th>تعداد فیلم</th>
+                                <th>ژانرهای دیگر</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in genre_timeline %}
+                            <tr>
+                                <td><strong>{{ item._id }}s</strong></td>
+                                <td>
+                                    <span class="badge bg-primary">{{ item.top_genre }}</span>
+                                    ({{ item.top_count }} فیلم)
+                                </td>
+                                <td>{{ item.genres|sum(attribute='count') }}</td>
+                                <td>
+                                    {% for genre in item.genres[:3] %}
+                                    <span class="badge bg-secondary me-1">
+                                        {{ genre.genre }}: {{ genre.count }}
+                                    </span>
+                                    {% endfor %}
+                                    {% if item.genres|length > 3 %}...{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="">هیچ داده‌ای برای نمایش وجود ندارد.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- کوئری 4: همکاری بازیگر-کارگردان -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="bi bi-handshake"></i> 
+                    بهترین همکاری‌های بازیگر و کارگردان
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if actor_director %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>کارگردان</th>
+                                <th>بازیگر</th>
+                                <th>تعداد همکاری</th>
+                                <th>میانگین امتیاز</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in actor_director %}
+                            <tr>
+                                <td>{{ item._id.director }}</td>
+                                <td>{{ item._id.actor }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ item.collaboration_count }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if item.avg_rating >= 7 else 'warning' }}">
+                                        {{ item.avg_rating|round(1) }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="">
+                    <i class="bi bi-info-circle"></i>
+                    زوج‌های کارگردان-بازیگر با بیشترین همکاری و بالاترین میانگین امتیاز.
+                </p>
+                {% else %}
+                <p class="">هیچ داده‌ای برای نمایش وجود ندارد.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}صفحه اصلی{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto text-center">
+        <div class="hero-section">
+            <h1 class="display-4 mb-4">به سامانه پیشنهاد فیلم خوش آمدید</h1>
+            <p class="lead mb-4">سیستم هوشمند پیشنهاد فیلم بر اساس علایق و تماشای قبلی شما</p>
+            
+            {% if 'user_id' not in session %}
+            <div class="mt-5">
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg me-3">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    ورود به سیستم
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg">
+                    <i class="bi bi-person-plus"></i>
+                    ثبت‌نام
+                </a>
+            </div>
+            {% else %}
+            <div class="mt-5">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg me-3">
+                    <i class="bi bi-speedometer2"></i>
+                    رفتن به داشبورد
+                </a>
+                <a href="{{ url_for('recommendations') }}" class="btn btn-success btn-lg">
+                    <i class="bi bi-stars"></i>
+                    دریافت پیشنهادات
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="row mt-5">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="bi bi-search-heart feature-icon"></i>
+                    <h4>جستجوی پیشرفته</h4>
+                    <p>جستجوی فیلم بر اساس عنوان، ژانر، کارگردان و بازیگران</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="bi bi-graph-up feature-icon"></i>
+                    <h4>تحلیل هوشمند</h4>
+                    <p>تجزیه و تحلیل رفتار تماشا و ارائه پیشنهادات شخصی‌سازی شده</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="bi bi-collection-play feature-icon"></i>
+                    <h4>مدیریت مجموعه</h4>
+                    <p>مدیریت فیلم‌های دیده شده و لیست علاقه‌مندی‌ها</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}داشبورد کاربری{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-speedometer2"></i> داشبورد کاربری - {{ username }}</h2>
+            <span class="badge bg-primary">فیلم‌های دیده شده: {{ stats.total_watched }}</span>
+        </div>
+        
+        <!-- جستجو و افزودن فیلم -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-search"></i> جستجو و افزودن فیلم</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <input type="text" id="searchInput" class="form-control" placeholder="عنوان فیلم را جستجو کنید...">
+                    <div id="searchResults" class="list-group mt-2" style="display:none; max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- فیلم‌های دیده شده -->
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-check-circle"></i> فیلم‌های دیده شده</h5>
+            </div>
+            <div class="card-body">
+                {% if watched_movies %}
+                <div class="row">
+                    {% for movie in watched_movies %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ movie.title }}</h6>
+                                <p class="card-text small">
+                                    <strong>ژانر:</strong> {{ movie.genres|join(', ') }}<br>
+                                    <strong>سال:</strong> {{ movie.release_year }} | 
+                                    <strong>امتیاز:</strong> {{ movie.rating }}<br>
+                                    <strong>کارگردان:</strong> {{ movie.directors|join(', ') }}
+                                </p>
+                            </div>
+                            <div class="card-footer">
+                                <button class="btn btn-danger btn-sm remove-btn" 
+                                        data-movie-id="{{ movie._id }}">
+                                    <i class="bi bi-trash"></i> حذف
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <p class="text-muted mt-3">هیچ فیلمی به لیست دیده شده‌ها اضافه نکرده‌اید.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- کارت آمار -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> آمار کاربری</h5>
+            </div>
+            <div class="card-body">
+                <div class="stats-item">
+                    <i class="bi bi-film"></i>
+                    <span>تعداد فیلم‌های دیده شده:</span>
+                    <strong>{{ stats.total_watched }}</strong>
+                </div>
+                <div class="stats-item mt-3">
+                    <i class="bi bi-star"></i>
+                    <span>میانگین امتیاز فیلم‌ها:</span>
+                    <strong>
+                        {% if watched_movies %}
+                            {{ (watched_movies|map(attribute='rating')|sum / watched_movies|length)|round(1) }}
+                        {% else %}
+                            ۰
+                        {% endif %}
+                    </strong>
+                </div>
+            </div>
+        </div>
+        
+        <!-- کارت پیشنهادات -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="bi bi-stars"></i> سیستم پیشنهاد</h5>
+            </div>
+            <div class="card-body">
+                <p>بر اساس فیلم‌هایی که تماشا کرده‌اید، فیلم‌های جدیدی به شما پیشنهاد می‌دهیم</p>
+                <a href="{{ url_for('recommendations') }}" class="btn btn-warning w-100">
+                    مشاهده پیشنهادات
+                </a>
+            </div>
+        </div>
+        
+        <!-- آخرین فیلم‌های اضافه شده -->
+        {% if stats.recent_watched %}
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> آخرین موارد</h5>
+            </div>
+            <div class="card-body">
+                {% for movie in stats.recent_watched %}
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="mb-0">{{ movie.title }}</h6>
+                        <small class="text-muted">{{ movie.release_year }} | امتیاز: {{ movie.rating }}</small>
+                    </div>
+                </div>
+                {% if not loop.last %}<hr>{% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // جستجوی فیلم
+    $('#searchInput').on('input', function() {
+        const query = $(this).val();
+        if (query.length > 2) {
+            $.get('/api/search', {q: query}, function(data) {
+                let resultsHtml = '';
+                if (data.length > 0) {
+                    // در بخش جستجوی فیلم، این قسمت را تغییر دهید:
+            data.forEach(movie => {
+            resultsHtml += `
+                   <div class="list-group-item list-group-item-action search-result-item" 
+                     data-movie-id="${movie._id}" 
+                     data-movie-title="${movie.title}">
+                    <div class="d-flex justify-content-between">
+                        <span>${movie.title} (${movie.release_year})</span>
+                        <span class="badge bg-primary">${movie.genres.join(', ')}</span>
+                    </div>
+                   </div>`;
+                   });
+                } else {
+                    resultsHtml = '<div class="list-group-item">هیچ نتیجه‌ای یافت نشد</div>';
+                }
+                $('#searchResults').html(resultsHtml).show();
+            }).fail(function() {
+                console.error('خطا در جستجو');
+            });
+        } else {
+            $('#searchResults').hide();
+        }
+    });
+    
+    // افزودن فیلم به دیده‌شده‌ها
+    $(document).on('click', '.search-result-item', function(e) {
+        e.preventDefault();
+        const movieId = $(this).data('movie-id');
+        const movieTitle = $(this).data('movie-title');
+        
+        // نمایش loading state
+        const originalHtml = $(this).html();
+        $(this).html('<div class="spinner-border spinner-border-sm" role="status"></div> در حال افزودن...');
+        
+        $.ajax({
+            url: '/api/add_watched',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ movie_id: movieId }),
+            success: function(response) {
+                if (response.status === 'success') {
+                    alert(`این فیلم با موفقیت به فیلم های دیده شده اضافه شد`);
+                    location.reload();
+                } else {
+                    alert('خطا در افزودن فیلم: ' + (response.error || 'خطای ناشناخته'));
+                    $(this).html(originalHtml);
+                }
+            },
+            error: function(xhr, status, error) {
+                let errorMsg = 'خطا در ارتباط با سرور';
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    errorMsg = xhr.responseJSON.error;
+                }
+                alert(errorMsg);
+                $(this).html(originalHtml);
+                console.error('خطا:', error, xhr.responseJSON);
+            }
+        });
+    });
+    
+    // حذف فیلم از دیده‌شده‌ها
+    $('.remove-btn').click(function() {
+        const movieId = $(this).data('movie-id');
+        if (confirm('آیا مطمئنید که می‌خواهید این فیلم را حذف کنید؟')) {
+            $.ajax({
+                url: '/api/remove_watched',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ movie_id: movieId }),
+                success: function(response) {
+                    if (response.status === 'success') {
+                        location.reload();
+                    } else {
+                        alert('خطا در حذف فیلم: ' + (response.error || 'خطای ناشناخته'));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    let errorMsg = 'خطا در ارتباط با سرور';
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        errorMsg = xhr.responseJSON.error;
+                    }
+                    alert(errorMsg);
+                    console.error('خطا:', error, xhr.responseJSON);
+                }
+            });
+        }
+    });
+    
+    // کلیک خارج از نتایج جستجو، نتایج را مخفی کند
+    $(document).on('click', function(e) {
+        if (!$(e.target).closest('#searchInput, #searchResults').length) {
+            $('#searchResults').hide();
+        }
+    });
+});
+</script>
+{% endblock %}
